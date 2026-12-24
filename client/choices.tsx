@@ -1,13 +1,44 @@
-import { type PluginChatFooterItemProps, type PluginClientContext, useAgent, useRpc, useSettings } from "@getpaseo/plugin/client";
+import { type PluginChatFooterItemProps, type PluginClientContext, useAgent, usePaseo, useRpc, useSettings } from "@getpaseo/plugin/client";
+import { TextInput } from "@getpaseo/plugin/client/ui";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { type Choices, choicePreferences, choicesGet, withReply } from "../shared/choices";
 import { isScreenAgent } from "./quote";
 import { Button, sizes, type Theme } from "./ui";
 
-function Card(props: { choices: Choices; theme: Theme; busy: boolean; pick(reply: string): void; again(): void; close(): void }) {
-  const { choices, theme, busy, pick, again, close } = props;
+/** 선택지에 없는 답. 직접 쓴 글이라 입력창을 거치지 않고 바로 보낸다. */
+function OwnReply({ theme, send }: { theme: Theme; send(text: string): Promise<unknown> }) {
+  const [text, setText] = useState("");
+  const font = sizes(theme);
+  const sending = useMutation({ mutationFn: send, onSuccess: () => setText("") });
+  const ready = text.trim().length > 0 && !sending.isPending;
+  const submit = () => {
+    if (ready) sending.mutate(text.trim());
+  };
+  return (
+    <View style={{ gap: 4 }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+        <TextInput
+          accessibilityLabel="직접 답하기"
+          placeholder="직접 답하기"
+          placeholderTextColor={theme.colors.foregroundMuted}
+          value={text}
+          onChangeText={setText}
+          onSubmitEditing={submit}
+          style={{ flex: 1, minWidth: 0, paddingHorizontal: 10, paddingVertical: 8, borderRadius: 6, borderWidth: 1, borderColor: theme.colors.border, backgroundColor: theme.colors.surface0, color: theme.colors.foreground, fontSize: font.base }}
+        />
+        <Button theme={theme} primary icon="Send" label={sending.isPending ? "보내는 중" : "보내기"} disabled={!ready} onPress={submit} />
+      </View>
+      {sending.isError ? (
+        <Text style={{ color: theme.colors.statusDanger, fontSize: font.sm }}>보내지 못했습니다: {sending.error.message}</Text>
+      ) : null}
+    </View>
+  );
+}
+
+function Card(props: { choices: Choices; theme: Theme; busy: boolean; pick(reply: string): void; send(text: string): Promise<unknown>; again(): void; close(): void }) {
+  const { choices, theme, busy, pick, send, again, close } = props;
   const font = sizes(theme);
   return (
     <View style={{ padding: 12, gap: 8, borderRadius: 8, borderWidth: 1, borderColor: theme.colors.border, backgroundColor: theme.colors.surface1 }}>
@@ -30,9 +61,10 @@ function Card(props: { choices: Choices; theme: Theme; busy: boolean; pick(reply
           <Text style={{ color: theme.colors.foregroundMuted, fontSize: font.sm }}>단점: {option.con}</Text>
         </Pressable>
       ))}
+      {choices.options.length > 0 ? <OwnReply theme={theme} send={send} /> : null}
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "flex-end", gap: 8 }}>
         {choices.options.length > 0 ? (
-          <Text style={{ flex: 1, color: theme.colors.foregroundMuted, fontSize: font.sm }}>누르면 입력창에 들어갑니다. 보내기는 직접 누르세요.</Text>
+          <Text style={{ flex: 1, color: theme.colors.foregroundMuted, fontSize: font.sm }}>선택지를 누르면 답장이 입력창에 들어갑니다.</Text>
         ) : null}
         <Button theme={theme} icon="RefreshCw" label={busy ? "만드는 중" : "다시"} disabled={busy} onPress={again} />
         <Button theme={theme} icon="X" label="닫기" onPress={close} />
@@ -53,6 +85,7 @@ export function registerChoices(client: PluginClientContext): () => void {
   };
 
   function ChoicesFooter({ agentId, host, theme }: PluginChatFooterItemProps) {
+    const paseo = usePaseo();
     const cache = useQueryClient();
     const get = useRpc(choicesGet);
     const settings = useSettings(choicePreferences);
@@ -92,6 +125,7 @@ export function registerChoices(client: PluginClientContext): () => void {
             theme={theme}
             busy={make.isPending}
             pick={(reply) => void pick(agentId, reply).catch((error) => console.error("입력창에 넣지 못했습니다:", error))}
+            send={(text) => paseo.agents.ref(agentId).send(text, { activeTurnBehavior: "queue" })}
             again={() => mutate("again")}
             close={() => cache.setQueryData(key, { available: true, choices: null })}
           />
