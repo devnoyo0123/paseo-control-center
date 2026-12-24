@@ -8,6 +8,8 @@ export function setScreenAgent(agentId: string | null): void {
   screenAgentId = agentId;
 }
 
+export const isScreenAgent = (agentId: string): boolean => screenAgentId === agentId;
+
 /** 채팅에서 드래그한 글을 그 채팅의 입력창에 인용으로 넣는다. 버튼과 단축키가 같이 쓴다. */
 export function registerQuote(client: PluginClientContext): () => void {
   const tabComposer = (): PluginComposer | undefined => client.composers({ focused: true })[0];

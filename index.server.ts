@@ -1,15 +1,23 @@
 import type { PaseoApi } from "./server/paseo";
 import type { PluginServerContext } from "@getpaseo/plugin/server";
+import { ChoiceMaker } from "./server/choices";
 import { Links } from "./server/links";
 import { createOperator, findOperator } from "./server/operator";
 import { Proposals } from "./server/proposals";
 import { createTools } from "./server/tools";
 import { reportText, Watcher } from "./server/watcher";
 import { operatorStart, operatorState, preferences, proposalDecide } from "./shared/contracts";
+import { choicePreferences, choicesGet } from "./shared/choices";
 import { OPERATOR_ROLE, ROLE_LABEL } from "./shared/fleet";
 
 export default function contribute(server: PluginServerContext) {
   const settings = server.registerSettings(preferences);
+  const choiceSettings = server.registerSettings(choicePreferences);
+  const choices = new ChoiceMaker(async () => {
+    const state = await choiceSettings.read();
+    if (state.status !== "ready") throw new Error("선택지 설정을 읽지 못했습니다. 설정 화면을 확인하세요.");
+    return state.values;
+  });
   const proposals = new Proposals();
   const links = new Links();
   const tools = createTools(proposals, links);
@@ -64,6 +72,8 @@ export default function contribute(server: PluginServerContext) {
     await proposals.decide(paseo, id, approve);
     return state(paseo);
   });
+
+  server.handle(choicesGet, async ({ agentId, mode }, { paseo }) => choices.get(paseo, agentId, mode));
 
   return () => watcher.stop();
 }

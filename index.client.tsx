@@ -2,11 +2,12 @@ import { type PluginClientContext, type PluginSidebarItemProps, useRpc } from "@
 import { SidebarRow } from "@getpaseo/plugin/client/ui";
 import { useQuery } from "@tanstack/react-query";
 import { Text } from "react-native";
+import { registerChoices } from "./client/choices";
 import { Dashboard } from "./client/dashboard";
 import { SessionMap } from "./client/map";
 import { Operator } from "./client/operator";
 import { registerQuote } from "./client/quote";
-import { OperatorSettings } from "./client/settings";
+import { ChoiceSettings, OperatorSettings } from "./client/settings";
 import { useFleet } from "./client/use-fleet";
 import { operatorState } from "./shared/contracts";
 import { countBuckets } from "./shared/fleet";
@@ -67,5 +68,11 @@ export default function contribute(client: PluginClientContext) {
     client.addCommandCenterItem({ id: `open-${id}`, action: `open-${id}` });
   }
   client.addSettingsScreen({ id: "operator", title: "Operator", icon: "MessagesSquare", Component: OperatorSettings });
-  return registerQuote(client);
+  client.addSettingsScreen({ id: "choices", title: "선택지 제안", icon: "ListChecks", Component: ChoiceSettings });
+  const stopChoices = registerChoices(client);
+  const stopQuote = registerQuote(client);
+  return () => {
+    stopChoices();
+    stopQuote();
+  };
 }
