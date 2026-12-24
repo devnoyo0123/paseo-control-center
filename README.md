@@ -1,0 +1,46 @@
+# 컨트롤 센터 (Paseo 플러그인)
+
+Paseo 세션을 한곳에서 보고, 필요한 세션으로 바로 가는 플러그인입니다.
+
+| 화면 | 단축키 (macOS) | 하는 일 |
+|---|---|---|
+| Dashboard | ⌃⌘1 | 워크스페이스별 세션을 내 반응 필요 · 확인 필요 · 실행 중 · 대기로 나눠 보여 줍니다 |
+| Operator | ⌃⌘2 | 모든 세션을 읽고 답하는 관제 에이전트입니다. 짚은 세션은 「열기」 카드로 바로 갑니다 |
+| Map | ⌃⌘3 | 부모 세션과 하위 세션을 선으로 이어 보여 줍니다 |
+
+채팅에서 글을 드래그하면 「채팅에 추가」 버튼(Cmd+Shift+K)으로 입력창에 인용할 수 있습니다.
+
+권한과 데이터 처리 방식은 [OVERVIEW.md](OVERVIEW.md)를 읽어 주세요.
+
+## 요구 사항
+
+- Paseo 0.22.4 이상
+- Operator 는 Claude 프로바이더가 필요합니다
+
+## 설치
+
+Paseo 플러그인은 격리 없이 내 계정 권한으로 실행됩니다. 설치 전에 코드를 확인하세요.
+
+플러그인 기능이 꺼져 있다면 `~/.paseo/config.json` 의 `pluginsEnabled` 를 `true` 로 바꾼 뒤 설치합니다.
+
+```bash
+paseo plugin add git:devnoyo0123/paseo-control-center
+```
+
+Operator 를 쓰던 중에 플러그인을 업데이트했다면, 새 기능이 적용되도록 Operator 화면에서 「새 대화」를 누르세요.
+
+## 개발
+
+```bash
+git clone https://github.com/devnoyo0123/paseo-control-center.git
+cd paseo-control-center
+npm install
+npm run typecheck
+npm test
+paseo plugin add "$PWD"
+paseo plugin reload control-center   # 코드를 고친 뒤
+```
+
+## 라이선스
+
+[MIT](LICENSE)
