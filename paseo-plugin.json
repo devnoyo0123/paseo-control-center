@@ -1,0 +1,7 @@
+{
+  "id": "control-center",
+  "name": "컨트롤 센터",
+  "description": "Paseo 세션을 한눈에 보는 Dashboard·Map 과, 세션을 관제하는 Operator",
+  "media": [],
+  "requirements": { "paseo": ">=0.22.4" }
+}
