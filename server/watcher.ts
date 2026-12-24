@@ -1,4 +1,4 @@
-import type { PaseoApi } from "@getpaseo/client";
+import type { PaseoApi } from "./paseo";
 import { clip, type Session, toSession } from "../shared/fleet";
 
 const SETTLE_MS = 20_000;

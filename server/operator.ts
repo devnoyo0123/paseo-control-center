@@ -1,7 +1,7 @@
 import { mkdir } from "node:fs/promises";
 import { homedir } from "node:os";
 import path from "node:path";
-import type { PaseoApi } from "@getpaseo/client";
+import type { PaseoApi } from "./paseo";
 import { OPERATOR_ROLE, ROLE_LABEL } from "../shared/fleet";
 import { TOOL_NAMES } from "./tools";
 

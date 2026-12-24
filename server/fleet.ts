@@ -1,4 +1,4 @@
-import type { PaseoApi } from "@getpaseo/client";
+import type { PaseoApi } from "./paseo";
 import { type Session, toSession } from "../shared/fleet";
 
 /** 보관·백그라운드 세션은 뺀다. Operator 자신도 백그라운드라 여기 나오지 않는다. */

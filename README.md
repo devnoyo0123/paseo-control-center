@@ -21,7 +21,7 @@ Paseo 세션을 한곳에서 보고, 필요한 세션으로 바로 가는 플러
 
 Paseo 플러그인은 격리 없이 내 계정 권한으로 실행됩니다. 설치 전에 코드를 확인하세요.
 
-플러그인 기능이 꺼져 있다면 `~/.paseo/config.json` 의 `pluginsEnabled` 를 `true` 로 바꾼 뒤 설치합니다.
+플러그인 기능은 기본으로 꺼져 있습니다. Paseo 의 Settings → Plugins 에서 **Enable plugins** 를 켠 뒤 설치합니다.
 
 ```bash
 paseo plugin add git:devnoyo0123/paseo-control-center

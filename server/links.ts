@@ -1,4 +1,4 @@
-import type { PaseoApi } from "@getpaseo/client";
+import type { PaseoApi } from "./paseo";
 import type { SessionLink } from "../shared/contracts";
 import { listSessions } from "./fleet";
 
