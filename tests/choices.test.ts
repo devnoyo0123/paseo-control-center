@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { ChoiceMaker } from "../server/choices";
 import type { PaseoApi } from "../server/paseo";
-import { type Choices, lastExchange, parseChoices, resolveThinking, withReply } from "../shared/choices";
+import { type Choices, lastExchange, parseChoices, resolveThinking } from "../shared/choices";
 
 const option = (label: string, recommended = false) => ({ label, pro: "", con: "", reply: label, recommended });
 const say = (seqEnd: number, type: string, text?: string) => ({ seqEnd, item: { type, text } });
@@ -54,12 +54,4 @@ test("같은 답변은 한 번만 만들고, 새 답변·다시·실패는 새�
   fail = false;
   await maker.get(paseo, "a", "create");
   assert.equal(calls, 4);
-});
-
-test("답장: 쓰던 글은 두고, 전에 넣은 답장만 바꿔 끼운다", () => {
-  assert.equal(withReply("", "가"), "가");
-  assert.equal(withReply("쓰던 글", "가"), "쓰던 글\n가");
-  assert.equal(withReply("쓰던 글\n가", "나", "가"), "쓰던 글\n나");
-  assert.equal(withReply("가", "나", "가"), "나");
-  assert.equal(withReply("가 고침", "나", "가"), "가 고침\n나");
 });

@@ -49,13 +49,6 @@ export function lastExchange(entries: readonly Entry[]): { key: number; user: st
   return { key: last.seqEnd, user: clip(user, 1500), reply: reply.length > 8000 ? `…${reply.slice(-8000)}` : reply };
 }
 
-/** 쓰던 글은 두고 답장을 아래에 붙인다. 바로 전에 넣은 답장이 끝에 그대로 있으면 바꿔 끼운다. */
-export function withReply(prompt: string, reply: string, previous?: string): string {
-  let kept = prompt.trimEnd();
-  if (previous && (kept === previous || kept.endsWith(`\n${previous}`))) kept = kept.slice(0, -previous.length).trimEnd();
-  return kept ? `${kept}\n${reply}` : reply;
-}
-
 /** 고른 모델이 그 effort 를 지원하지 않으면 모델 기본값을 쓴다. */
 export function resolveThinking(
   model: { thinkingOptions?: { id: string }[]; defaultThinkingOptionId?: string } | undefined,

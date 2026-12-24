@@ -3,43 +3,51 @@ import { TextInput } from "@getpaseo/plugin/client/ui";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { Pressable, Text, View } from "react-native";
-import { type Choices, choicePreferences, choicesGet, withReply } from "../shared/choices";
-import { isScreenAgent } from "./quote";
+import { type Choices, choicePreferences, choicesGet } from "../shared/choices";
 import { Button, sizes, type Theme } from "./ui";
 
-/** 선택지에 없는 답. 직접 쓴 글이라 입력창을 거치지 않고 바로 보낸다. */
-function OwnReply({ theme, send }: { theme: Theme; send(text: string): Promise<unknown> }) {
+/** 선택지에 없는 답을 직접 써서 보낸다. 보내지 못하면 쓴 글을 남긴다. */
+function OwnReply({ theme, sending, send }: { theme: Theme; sending: boolean; send(text: string): Promise<boolean> }) {
   const [text, setText] = useState("");
   const font = sizes(theme);
-  const sending = useMutation({ mutationFn: send, onSuccess: () => setText("") });
-  const ready = text.trim().length > 0 && !sending.isPending;
-  const submit = () => {
-    if (ready) sending.mutate(text.trim());
+  const ready = text.trim().length > 0 && !sending;
+  const submit = async () => {
+    if (ready && (await send(text.trim()))) setText("");
   };
   return (
-    <View style={{ gap: 4 }}>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-        <TextInput
-          accessibilityLabel="직접 답하기"
-          placeholder="직접 답하기"
-          placeholderTextColor={theme.colors.foregroundMuted}
-          value={text}
-          onChangeText={setText}
-          onSubmitEditing={submit}
-          style={{ flex: 1, minWidth: 0, paddingHorizontal: 10, paddingVertical: 8, borderRadius: 6, borderWidth: 1, borderColor: theme.colors.border, backgroundColor: theme.colors.surface0, color: theme.colors.foreground, fontSize: font.base }}
-        />
-        <Button theme={theme} primary icon="Send" label={sending.isPending ? "보내는 중" : "보내기"} disabled={!ready} onPress={submit} />
-      </View>
-      {sending.isError ? (
-        <Text style={{ color: theme.colors.statusDanger, fontSize: font.sm }}>보내지 못했습니다: {sending.error.message}</Text>
-      ) : null}
+    <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+      <TextInput
+        accessibilityLabel="직접 답하기"
+        placeholder="직접 답하기"
+        placeholderTextColor={theme.colors.foregroundMuted}
+        value={text}
+        onChangeText={setText}
+        onSubmitEditing={() => void submit()}
+        style={{ flex: 1, minWidth: 0, paddingHorizontal: 10, paddingVertical: 8, borderRadius: 6, borderWidth: 1, borderColor: theme.colors.border, backgroundColor: theme.colors.surface0, color: theme.colors.foreground, fontSize: font.base }}
+      />
+      <Button theme={theme} primary icon="Send" label={sending ? "보내는 중" : "보내기"} disabled={!ready} onPress={() => void submit()} />
     </View>
   );
 }
 
-function Card(props: { choices: Choices; theme: Theme; busy: boolean; pick(reply: string): void; send(text: string): Promise<unknown>; again(): void; close(): void }) {
-  const { choices, theme, busy, pick, send, again, close } = props;
+function Card(props: { choices: Choices; theme: Theme; busy: boolean; send(text: string): Promise<unknown>; again(): void; close(): void }) {
+  const { choices, theme, busy, send, again, close } = props;
   const font = sizes(theme);
+  const sending = useMutation({ mutationFn: send });
+  // 빠르게 두 번 눌러도 한 번만 보낸다.
+  const locked = useRef(false);
+  const sendOnce = async (text: string): Promise<boolean> => {
+    if (locked.current) return false;
+    locked.current = true;
+    try {
+      await sending.mutateAsync(text);
+      return true;
+    } catch {
+      return false; // 이유는 아래 sending.error 로 보여 준다.
+    } finally {
+      locked.current = false;
+    }
+  };
   return (
     <View style={{ padding: 12, gap: 8, borderRadius: 8, borderWidth: 1, borderColor: theme.colors.border, backgroundColor: theme.colors.surface1 }}>
       <Text style={{ color: theme.colors.foreground, fontSize: font.base, fontWeight: "600" }}>
@@ -49,8 +57,9 @@ function Card(props: { choices: Choices; theme: Theme; busy: boolean; pick(reply
         <Pressable
           key={index}
           accessibilityRole="button"
-          accessibilityLabel={`${option.label} 답장을 입력창에 넣기`}
-          onPress={() => pick(option.reply)}
+          accessibilityLabel={`${option.label} 답장 보내기`}
+          disabled={sending.isPending}
+          onPress={() => void sendOnce(option.reply.trim())}
           style={{ padding: 10, gap: 3, borderRadius: 6, borderWidth: 1, borderColor: option.recommended ? theme.colors.accent : theme.colors.border, backgroundColor: theme.colors.surface0 }}
         >
           <Text style={{ color: theme.colors.foreground, fontSize: font.base, fontWeight: "600" }}>
@@ -61,10 +70,13 @@ function Card(props: { choices: Choices; theme: Theme; busy: boolean; pick(reply
           <Text style={{ color: theme.colors.foregroundMuted, fontSize: font.sm }}>단점: {option.con}</Text>
         </Pressable>
       ))}
-      {choices.options.length > 0 ? <OwnReply theme={theme} send={send} /> : null}
+      {choices.options.length > 0 ? <OwnReply theme={theme} sending={sending.isPending} send={sendOnce} /> : null}
+      {sending.isError ? (
+        <Text style={{ color: theme.colors.statusDanger, fontSize: font.sm }}>보내지 못했습니다: {sending.error.message}</Text>
+      ) : null}
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "flex-end", gap: 8 }}>
         {choices.options.length > 0 ? (
-          <Text style={{ flex: 1, color: theme.colors.foregroundMuted, fontSize: font.sm }}>선택지를 누르면 답장이 입력창에 들어갑니다.</Text>
+          <Text style={{ flex: 1, color: theme.colors.foregroundMuted, fontSize: font.sm }}>선택지를 누르면 답장이 바로 전송됩니다.</Text>
         ) : null}
         <Button theme={theme} icon="RefreshCw" label={busy ? "만드는 중" : "다시"} disabled={busy} onPress={again} />
         <Button theme={theme} icon="X" label="닫기" onPress={close} />
@@ -74,16 +86,6 @@ function Card(props: { choices: Choices; theme: Theme; busy: boolean; pick(reply
 }
 
 export function registerChoices(client: PluginClientContext): () => void {
-  const picked = new Map<string, string>();
-  const pick = async (agentId: string, reply: string) => {
-    const composer = client.composers({ agentId })[0];
-    if (!composer) return;
-    composer.setPrompt(withReply(composer.prompt, reply.trim(), picked.get(agentId)));
-    picked.set(agentId, reply.trim());
-    // Operator 화면에서 focus() 를 부르면 화면이 워크스페이스 탭으로 넘어간다.
-    if (!isScreenAgent(agentId)) await composer.focus();
-  };
-
   function ChoicesFooter({ agentId, host, theme }: PluginChatFooterItemProps) {
     const paseo = usePaseo();
     const cache = useQueryClient();
@@ -124,7 +126,6 @@ export function registerChoices(client: PluginClientContext): () => void {
             choices={choices}
             theme={theme}
             busy={make.isPending}
-            pick={(reply) => void pick(agentId, reply).catch((error) => console.error("입력창에 넣지 못했습니다:", error))}
             send={(text) => paseo.agents.ref(agentId).send(text, { activeTurnBehavior: "queue" })}
             again={() => mutate("again")}
             close={() => cache.setQueryData(key, { available: true, choices: null })}
