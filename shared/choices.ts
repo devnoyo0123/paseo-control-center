@@ -13,7 +13,7 @@ export const ChoicesSchema = z.object({
 export type Choices = z.infer<typeof ChoicesSchema>;
 
 /** 모델이 JSON 앞뒤에 설명을 붙여도 JSON 부분만 읽는다. */
-function findJson(raw: string): unknown {
+export function findJson(raw: string): unknown {
   const start = raw.indexOf("{");
   for (let end = raw.lastIndexOf("}"); start >= 0 && end > start; end = raw.lastIndexOf("}", end - 1)) {
     try {

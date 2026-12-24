@@ -4,6 +4,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { ACK_KEY, BUCKET_LABEL, clip, flatten, lastReply, type Session, type Tree } from "../shared/fleet";
+import { useTitles } from "./titles";
 import { ago, bucketColor, Button, sizes, type Theme } from "./ui";
 
 type Navigation = PluginSurfaceProps["navigation"];
@@ -44,6 +45,8 @@ export function SessionCard({ tree, theme, now, navigation }: { tree: Tree; them
     onError: (error) => toast.error(`확인 처리를 못 했습니다: ${error.message}`),
   });
 
+  const titles = useTitles({ agentId: session.id, title: session.title, theme });
+
   return (
     <View style={{ borderRadius: 8, borderWidth: 1, borderColor: theme.colors.border, backgroundColor: theme.colors.surface1 }}>
       <Pressable
@@ -70,9 +73,13 @@ export function SessionCard({ tree, theme, now, navigation }: { tree: Tree; them
             .join(" · ")}
         </Text>
       </Pressable>
-      {canAck ? (
-        <View style={{ flexDirection: "row", justifyContent: "flex-end", paddingHorizontal: 10, paddingBottom: 10 }}>
-          <Button theme={theme} icon="Check" label="확인함" disabled={ack.isPending} onPress={() => ack.mutate()} />
+      {canAck || !session.archived ? (
+        <View style={{ gap: 8, paddingHorizontal: 10, paddingBottom: 10 }}>
+          <View style={{ flexDirection: "row", justifyContent: "flex-end", gap: 8 }}>
+            {session.archived ? null : titles.button}
+            {canAck ? <Button theme={theme} icon="Check" label="확인함" disabled={ack.isPending} onPress={() => ack.mutate()} /> : null}
+          </View>
+          {titles.panel}
         </View>
       ) : null}
       {children.length > 0 ? (

@@ -1,4 +1,4 @@
-/** DOM 을 쓰는 코드는 이 파일에만 둔다. 휴대폰 앱에서는 아무 일도 하지 않는다. */
+/** DOM 을 쓰는 코드는 이 파일과 tab-menu.ts 에만 둔다. 휴대폰 앱에서는 아무 일도 하지 않는다. */
 import { Platform } from "react-native";
 
 interface Rect { left: number; right: number; top: number; bottom: number }

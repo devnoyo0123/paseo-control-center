@@ -7,7 +7,8 @@ import { Dashboard } from "./client/dashboard";
 import { SessionMap } from "./client/map";
 import { Operator } from "./client/operator";
 import { registerQuote } from "./client/quote";
-import { ChoiceSettings, OperatorSettings } from "./client/settings";
+import { ChoiceSettings, OperatorSettings, TitleSettings } from "./client/settings";
+import { registerTabMenu } from "./client/tab-menu";
 import { useFleet } from "./client/use-fleet";
 import { operatorState } from "./shared/contracts";
 import { countBuckets } from "./shared/fleet";
@@ -69,10 +70,13 @@ export default function contribute(client: PluginClientContext) {
   }
   client.addSettingsScreen({ id: "operator", title: "Operator", icon: "MessagesSquare", Component: OperatorSettings });
   client.addSettingsScreen({ id: "choices", title: "선택지 제안", icon: "ListChecks", Component: ChoiceSettings });
+  client.addSettingsScreen({ id: "titles", title: "제목 추천", icon: "Tag", Component: TitleSettings });
   const stopChoices = registerChoices(client);
   const stopQuote = registerQuote(client);
+  const stopTabMenu = registerTabMenu(client);
   return () => {
     stopChoices();
     stopQuote();
+    stopTabMenu();
   };
 }

@@ -4,15 +4,18 @@ import { ChoiceMaker } from "./server/choices";
 import { Links } from "./server/links";
 import { createOperator, findOperator } from "./server/operator";
 import { Proposals } from "./server/proposals";
+import { renameAgent, suggestTitles } from "./server/titles";
 import { createTools } from "./server/tools";
 import { reportText, Watcher } from "./server/watcher";
 import { operatorStart, operatorState, preferences, proposalDecide } from "./shared/contracts";
 import { choicePreferences, choicesGet } from "./shared/choices";
 import { OPERATOR_ROLE, ROLE_LABEL } from "./shared/fleet";
+import { titlePreferences, titlesRename, titlesSuggest } from "./shared/titles";
 
 export default function contribute(server: PluginServerContext) {
   const settings = server.registerSettings(preferences);
   const choiceSettings = server.registerSettings(choicePreferences);
+  const titleSettings = server.registerSettings(titlePreferences);
   const choices = new ChoiceMaker(async () => {
     const state = await choiceSettings.read();
     if (state.status !== "ready") throw new Error("선택지 설정을 읽지 못했습니다. 설정 화면을 확인하세요.");
@@ -74,6 +77,16 @@ export default function contribute(server: PluginServerContext) {
   });
 
   server.handle(choicesGet, async ({ agentId, mode }, { paseo }) => choices.get(paseo, agentId, mode));
+
+  server.handle(titlesSuggest, async ({ agentId }, { paseo }) => {
+    const settings = await titleSettings.read();
+    if (settings.status !== "ready") throw new Error("제목 추천 설정을 읽지 못했습니다. 설정 화면을 확인하세요.");
+    return suggestTitles(paseo, settings.values, agentId);
+  });
+  server.handle(titlesRename, async ({ agentId, title }) => {
+    await renameAgent(agentId, title);
+    return {};
+  });
 
   return () => watcher.stop();
 }
